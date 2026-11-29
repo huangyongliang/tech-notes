@@ -4,7 +4,7 @@
 
 List / Set / Map / Queue 的实现与选型，`HashMap` 原理、并发集合，以及 Sequenced Collections（JDK 21）等新 API。适合整理成对比表。
 
-## 闯关任务
+## 闯关任务 {#_1}
 
 **QUEST 02 · 第一章 语言**
 
@@ -16,11 +16,11 @@ List / Set / Map / Queue 的实现与选型，`HashMap` 原理、并发集合，
 
 **奖励**：+100 XP · 徽章「容器大师」（徽章名暂定，内容建设中）
 
-## 知识要点
+## 知识要点 {#_2}
 
 先问数据怎么被用，再选容器。下面的程序都可单独编译。2026-11-10 在 JDK 21.0.12.1 上执行 `javac --release 21` 后运行，输出与下文一致。未连接外部服务。
 
-### 按访问模式选型
+### 按访问模式选型 {#_3}
 
 | 你要的访问 | 常见选择 | 不要拿它当默认 |
 |------------|----------|----------------|
@@ -56,7 +56,11 @@ c,a
 2
 ```
 
-### HashMap：桶、扩容，以及必须成对的 equals / hashCode
+优先级不是队首队尾那种先进先出。队头由比较器决定，不按下标取，也不按入队次序取。
+
+`TreeMap` 的顺序要和 `equals` 一致，才能正确实现 `Map`。排序比较用 `compareTo` 或 `compare`，两个被这种方法看成相等的键，对它来说是同一个键。顺序和 `equals` 不一致时，行为仍有定义，只是不再遵守 `Map` 的约定。
+
+### HashMap：桶、扩容，以及必须成对的 equals / hashCode {#hashmap-equals-hashcode}
 
 `HashMap` 用键的 `hashCode` 选桶。默认负载因子 `DEFAULT_LOAD_FACTOR` 是 0.75：元素个数超过容量乘以负载因子就 `resize()`，表长大约变成两倍。平均查找接近常数，冲突严重时会变差。
 
@@ -128,7 +132,9 @@ public class HashKeyFixed {
 ok
 ```
 
-### 读多写少时的快照，不是万能锁
+### 读多写少时的快照，不是万能锁 {#_4}
+
+普通 `ArrayList` 的迭代器记下开始时的结构版本。迭代途中再 `add`，版本对不上，遍历就失败，抛出 `ConcurrentModificationException`。`CopyOnWriteArrayList` 的迭代器拿的是当时那份数组，后面的 `add` 不会出现在这次遍历里。
 
 `CopyOnWriteArrayList` 在写入时复制底层数组。迭代器看到的是创建那一刻的快照，不会抛 `ConcurrentModificationException`。适合名单很少改、读取和遍历很多的场景。写很多时，每次复制都贵。
 
@@ -159,7 +165,7 @@ a
 
 这个程序是单线程的，只为看清「迭代器不跟着后面的 `add` 走」。`ConcurrentHashMap` 适合并发的键值读写；「先 `containsKey` 再 `put`」这种组合动作仍然不是原子的，需要方法本身提供的原子操作，或者你自己的同步。
 
-### JDK 21 的首尾和反转
+### JDK 21 的首尾和反转 {#jdk-21}
 
 > [!WARNING]
 > `getFirst`、`getLast`、`reversed` 来自 Sequenced Collections，JDK 21 起才有。JDK 8、11、17 没有这些方法。
@@ -190,7 +196,7 @@ c
 
 `reversed()` 是反序视图，不是另一份拷贝。把视图下标 0 设为 `z` 后，原列表变成 `[a, b, z]`，视图变成 `[z, b, a]`。这步也在同一 JDK 上运行过。
 
-### 复杂度对照
+### 复杂度对照 {#_5}
 
 | 操作 | ArrayList | LinkedList | HashMap | TreeMap |
 |------|-----------|------------|---------|---------|
@@ -200,21 +206,21 @@ c
 
 `HashMap` 的「平均接近 O(1)」依赖散列质量。键的 `hashCode` 写错时，这个假设不成立。
 
-## 常见误区
+## 常见误区 {#_6}
 
 - 只改 `equals` 不改 `hashCode`，查找得到 `null` 还以为没放进去。
 - 需要稳定顺序时用 `HashMap`，再把某次遍历顺序当成承诺。
-- 新代码继续用 `Hashtable` 或 `Vector`。它们是遗留的整表同步容器。
+- 新代码继续用 `Hashtable` 或 `Vector`。它们是遗留的整表同步容器。新代码用上面的 `HashMap`、`ArrayList`，或读多写少那一节里的并发集合。整表锁不是 `ConcurrentHashMap` 已经提供的原子操作。
 - 以为 `ConcurrentHashMap` 让任意两行业务代码都变成原子操作。
 - 用 `LinkedList` 做大量 `get(i)`，然后觉得 List 都很慢。
 
-## 实践任务
+## 实践任务 {#_7}
 
 1. 运行 `HashKeyDemo`，确认输出是 `true` 和 `null`。再换成 `HashKeyFixed`，确认变成 `ok`。
 2. 用 `LinkedHashMap` 按 `c`、`a`、`b` 插入，打印键的顺序；把已有键 `c` 的值改成 2，再看顺序有没有变成末尾。
 3. 准备一个会在迭代途中 `add` 的 `ArrayList`，观察 `ConcurrentModificationException`；换成 `CopyOnWriteArrayList` 后对照 `CowDemo` 的快照行为。JDK 21 上再调用一次 `getFirst` 和 `reversed`。
 
-## 资料索引
+## 资料索引 {#_8}
 
 - [The Collections Framework](https://docs.oracle.com/javase/tutorial/collections/index.html) — Oracle Java 教程里的集合总览
 - [HashMap（JDK 21 Javadoc）](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html) — 公开 API；树化阈值 8 与表长 64 不写在这份文档里
