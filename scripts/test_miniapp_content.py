@@ -324,6 +324,13 @@ def main() -> None:
         "programming-basics/04-tools-debugging",
         "programming-basics/05-problem-solving",
         "programming-basics/06-small-projects",
+        "cs-basics/01-computer-organization",
+        "cs-basics/02-operating-systems",
+        "cs-basics/03-linux-shell",
+        "cs-basics/04-git",
+        "cs-basics/05-networking",
+        "cs-basics/06-data-structures-algorithms",
+        "cs-basics/07-databases",
     }
     knowledge_chapters = {
         "java/03-core-advanced",
@@ -394,7 +401,7 @@ def main() -> None:
         answer_numbers = [entry["n"] for entry in answers[0]["items"]]
         assert answer_numbers == list(range(1, len(answer_numbers) + 1)), item["id"]
         assert all("blocks" not in entry for entry in answers[0]["items"]), item["id"]
-    assert nested_quizzes == 9
+    assert nested_quizzes == 2
 
     computer = catalog["docs"]["getting-started/01-what-is-a-computer"]
     practice = next(
