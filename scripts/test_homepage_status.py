@@ -168,7 +168,7 @@ def main() -> int:
         kept.append(page)
     mutated["pages"] = kept
     changed = sc.apply_homepage(home, mutated)
-    if "# 11 个子主题 · 搭建中" not in changed or "# 12 个子主题 · 搭建中" in changed:
+    if "# 11 个子主题 · 已完成" not in changed or "# 12 个子主题 · 已完成" in changed:
         fail("terminal ignored a catalog page-count change")
     if "# 21 个子主题 · 待开始" not in changed or "# 21 个子主题 · 搭建中" in changed:
         fail("terminal ignored a catalog status change")

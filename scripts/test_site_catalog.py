@@ -36,8 +36,8 @@ def main() -> int:
         or counts["translated"] != 7
         or counts["untranslated"] != 122
         or editorial["planned"] != 0
-        or editorial["building"] != 25
-        or editorial["complete"] != 104
+        or editorial["building"] != 0
+        or editorial["complete"] != 129
     ):
         fail(f"unexpected coverage {counts}")
     if "xp" in json.dumps(catalog["counts"]) or any("xp" in page for page in catalog["pages"]):
@@ -182,16 +182,18 @@ def main() -> int:
         built_java = (built / "topics/java/01-language-basics/README.md").read_text(encoding="utf-8")
         if counts["translated"] != 7:
             fail("builder coverage mismatch")
-        if "In progress" not in home or "Translated" not in home:
-            fail("english home missing editorial or translation labels")
+        if "In progress" in home:
+            fail("english home still lists an in-progress topic")
+        if "Translated" not in home:
+            fail("english home missing the translation label")
         if "Not started" in home:
             fail("english home still lists a not-started topic")
         if "## Not started (0)" not in missing:
             fail("coverage should show that no page is not started")
-        if "## In progress (19)" not in missing or "## Complete (103)" not in missing:
-            fail("coverage headings are not 19 in progress and 103 complete")
-        if "104 are marked Complete." not in missing:
-            fail("coverage prose is not 104 complete")
+        if "## In progress (0)" not in missing or "## Complete (122)" not in missing:
+            fail("coverage headings are not 0 in progress and 122 complete")
+        if "129 are marked Complete." not in missing:
+            fail("coverage prose is not 129 complete")
         gs_row = next(line for line in home.splitlines() if 'data-label="Topic">Getting Started<' in line)
         if 'data-label="Translation">Translated<' not in gs_row or "Partial" in gs_row:
             fail(f"getting-started row is not fully translated: {gs_row}")

@@ -227,7 +227,7 @@
       "path": "topics/cs-basics/01-computer-organization/README.md",
       "title_zh": "计算机组成",
       "title_en": "Computer organization",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -235,7 +235,7 @@
       "path": "topics/cs-basics/02-operating-systems/README.md",
       "title_zh": "操作系统",
       "title_en": "Operating systems",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -243,7 +243,7 @@
       "path": "topics/cs-basics/03-linux-shell/README.md",
       "title_zh": "Linux 与 Shell",
       "title_en": "Linux and Shell",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -251,7 +251,7 @@
       "path": "topics/cs-basics/04-git/README.md",
       "title_zh": "Git 版本控制",
       "title_en": "Git",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -259,7 +259,7 @@
       "path": "topics/cs-basics/05-networking/README.md",
       "title_zh": "计算机网络",
       "title_en": "Computer networking",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -267,7 +267,7 @@
       "path": "topics/cs-basics/06-data-structures-algorithms/README.md",
       "title_zh": "数据结构与算法",
       "title_en": "Data structures and algorithms",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -275,7 +275,7 @@
       "path": "topics/cs-basics/07-databases/README.md",
       "title_zh": "数据库基础",
       "title_en": "Databases",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -283,7 +283,7 @@
       "path": "topics/cs-basics/README.md",
       "title_zh": "计算机基础",
       "title_en": "Computer Basics",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "topic"
     },
@@ -451,7 +451,7 @@
       "path": "topics/getting-started/01-what-is-a-computer/README.md",
       "title_zh": "认识计算机",
       "title_en": "What is a computer",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "chapter"
     },
@@ -459,7 +459,7 @@
       "path": "topics/getting-started/02-using-a-computer/README.md",
       "title_zh": "用好电脑",
       "title_en": "Using a computer",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "chapter"
     },
@@ -467,7 +467,7 @@
       "path": "topics/getting-started/03-internet-basics/README.md",
       "title_zh": "互联网常识",
       "title_en": "Internet basics",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "chapter"
     },
@@ -475,7 +475,7 @@
       "path": "topics/getting-started/04-learning-to-learn/README.md",
       "title_zh": "学会学习与提问",
       "title_en": "Learning and asking questions",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "chapter"
     },
@@ -483,7 +483,7 @@
       "path": "topics/getting-started/05-tech-english/README.md",
       "title_zh": "技术英语",
       "title_en": "Tech English",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "chapter"
     },
@@ -491,7 +491,7 @@
       "path": "topics/getting-started/README.md",
       "title_zh": "零基础入门",
       "title_en": "Getting Started",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "translated",
       "kind": "topic"
     },
@@ -507,7 +507,7 @@
       "path": "topics/java/01-language-basics/README.md",
       "title_zh": "语言基础与新特性",
       "title_en": "Language basics and new features",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -515,7 +515,7 @@
       "path": "topics/java/02-collections/README.md",
       "title_zh": "集合框架",
       "title_en": "Collections",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -603,7 +603,7 @@
       "path": "topics/java/README.md",
       "title_zh": "Java 技术栈",
       "title_en": "Java",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "topic"
     },
@@ -827,7 +827,7 @@
       "path": "topics/programming-basics/01-first-language-c/README.md",
       "title_zh": "第一门语言 C 与环境",
       "title_en": "C and the environment",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -835,7 +835,7 @@
       "path": "topics/programming-basics/02-core-concepts/README.md",
       "title_zh": "核心概念",
       "title_en": "Core concepts",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -843,7 +843,7 @@
       "path": "topics/programming-basics/03-memory-and-data/README.md",
       "title_zh": "内存与数据",
       "title_en": "Memory and data",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -851,7 +851,7 @@
       "path": "topics/programming-basics/04-tools-debugging/README.md",
       "title_zh": "工具、调试与测试",
       "title_en": "Tools, debugging, and testing",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -859,7 +859,7 @@
       "path": "topics/programming-basics/05-problem-solving/README.md",
       "title_zh": "问题求解",
       "title_en": "Problem solving",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -867,7 +867,7 @@
       "path": "topics/programming-basics/06-small-projects/README.md",
       "title_zh": "C 小项目",
       "title_en": "Small C projects",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "chapter"
     },
@@ -875,7 +875,7 @@
       "path": "topics/programming-basics/README.md",
       "title_zh": "编程入门",
       "title_en": "Programming Basics",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "topic"
     },
@@ -883,7 +883,7 @@
       "path": "topics/roadmap/README.md",
       "title_zh": "从零到 AI 学习路线",
       "title_en": "Roadmap",
-      "editorial": "building",
+      "editorial": "complete",
       "translation": "untranslated",
       "kind": "topic"
     },
@@ -1078,8 +1078,8 @@
     "untranslated": 122,
     "editorial": {
       "planned": 0,
-      "building": 25,
-      "complete": 104
+      "building": 0,
+      "complete": 129
     }
   },
   "pending_integrations": [

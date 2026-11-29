@@ -25,12 +25,12 @@ hide:
 <div class="tn2-term__bar"><i></i><i></i><i></i><span>~/tech-notes</span></div>
 <pre><code><b>$</b> tree -L 1 topics/
 topics/
-├── <em>roadmap/</em> <s># 0 个子主题 · 搭建中</s>
-├── <em>getting-started/</em> <s># 5 个子主题 · 搭建中</s>
-├── <em>cs-basics/</em> <s># 7 个子主题 · 搭建中</s>
+├── <em>roadmap/</em> <s># 0 个子主题 · 已完成</s>
+├── <em>getting-started/</em> <s># 5 个子主题 · 已完成</s>
+├── <em>cs-basics/</em> <s># 7 个子主题 · 已完成</s>
 ├── <em>cs-theory/</em> <s># 14 个子主题 · 已完成</s>
-├── <em>programming-basics/</em> <s># 6 个子主题 · 搭建中</s>
-├── <em>java/</em> <s># 12 个子主题 · 搭建中</s>
+├── <em>programming-basics/</em> <s># 6 个子主题 · 已完成</s>
+├── <em>java/</em> <s># 12 个子主题 · 已完成</s>
 ├── <em>microservices/</em> <s># 16 个子主题 · 已完成</s>
 ├── <em>ai/</em> <s># 21 个子主题 · 已完成</s>
 ├── <em>programming/</em> <s># 4 个子主题 · 已完成</s>
@@ -171,17 +171,17 @@ Java 语言、JVM 和主流生态的学习笔记，12 关分三章，每章末�
 
 <div class="tn2-index" markdown>
 
-[<span class="n">00</span><span class="t">学习路线</span><span class="d">从零到 AI · 六个阶段总览 · 0 个子主题</span><span class="s-pair"><span class="s s--wip">搭建中</span><span class="s s--tr">未译</span></span>](topics/roadmap/README.md)
+[<span class="n">00</span><span class="t">学习路线</span><span class="d">从零到 AI · 六个阶段总览 · 0 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/roadmap/README.md)
 
-[<span class="n">01</span><span class="t">零基础入门</span><span class="d">电脑 · 网络 · 自学方法，5 个子主题</span><span class="s-pair"><span class="s s--wip">搭建中</span><span class="s s--tr">已译</span></span>](topics/getting-started/README.md)
+[<span class="n">01</span><span class="t">零基础入门</span><span class="d">电脑 · 网络 · 自学方法，5 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">已译</span></span>](topics/getting-started/README.md)
 
-[<span class="n">02</span><span class="t">计算机基础</span><span class="d">组成 · OS · Linux · Git · 网络 · DSA · 数据库 · 7 个子主题</span><span class="s-pair"><span class="s s--wip">搭建中</span><span class="s s--tr">未译</span></span>](topics/cs-basics/README.md)
+[<span class="n">02</span><span class="t">计算机基础</span><span class="d">组成 · OS · Linux · Git · 网络 · DSA · 数据库 · 7 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/cs-basics/README.md)
 
 [<span class="n">03</span><span class="t">理论基础</span><span class="d">数理逻辑 · 图论 · 计算理论，14 个子主题，只在网站</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/cs-theory/README.md)
 
-[<span class="n">04</span><span class="t">编程入门</span><span class="d">第一门语言 C，6 个子主题</span><span class="s-pair"><span class="s s--wip">搭建中</span><span class="s s--tr">未译</span></span>](topics/programming-basics/README.md)
+[<span class="n">04</span><span class="t">编程入门</span><span class="d">第一门语言 C，6 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/programming-basics/README.md)
 
-[<span class="n">05</span><span class="t">Java 技术栈</span><span class="d">语言 · JVM · 并发 · Spring，12 个子主题</span><span class="s-pair"><span class="s s--wip">搭建中</span><span class="s s--tr">未译</span></span>](topics/java/README.md)
+[<span class="n">05</span><span class="t">Java 技术栈</span><span class="d">语言 · JVM · 并发 · Spring，12 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/java/README.md)
 
 [<span class="n">06</span><span class="t">微服务</span><span class="d">架构拆分 · 服务治理 · 可观测性 · 云原生 Java，16 个子主题</span><span class="s-pair"><span class="s">已完成</span><span class="s s--tr">未译</span></span>](topics/microservices/README.md)
 
