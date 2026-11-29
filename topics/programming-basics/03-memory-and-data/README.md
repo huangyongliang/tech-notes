@@ -4,29 +4,17 @@
 
 数组、指针运算、字符串与 string.h、struct、栈与堆、malloc / free、动态数组与链表。
 
-## 本关定位
+## 这一章能判断什么 {#_1}
 
-| 项 | 内容 |
-|----|------|
-| 所属阶段 | 阶段 2 编程入门 · 第 3 关（第一章「C 语言」最后一关） |
-| 前置要求 | [核心概念](../02-core-concepts/)，尤其是指针入门；[操作系统](../../cs-basics/02-operating-systems/) 中的虚拟内存与地址空间 |
-| 建议用时 | 3–4 周（本阶段最难也最重要的一关） |
-| 后续衔接 | [工具、调试与测试](../04-tools-debugging/) 教你用 AddressSanitizer 抓本关的内存错误；[问题求解](../05-problem-solving/) 用这些结构实现栈、队列和哈希表 |
+读完应能说明数组和指针的差别、字符串的 `'\0'`、`struct` 的成员访问，以及栈上对象和 `malloc` 出来的对象谁负责释放。前置是 [核心概念](../02-core-concepts/) 的指针。[工具、调试与测试](../04-tools-debugging/) 用 AddressSanitizer 抓这里的内存错误；[问题求解](../05-problem-solving/) 用这些结构写栈、队列和哈希表。对照这些之后，Java 里的引用、堆上的对象和垃圾回收就有了着落。
 
-这一关是 C 的核心：亲手管理内存。你会看到数组和指针的关系、字符串其实只是以 `'\0'` 结尾的字符数组、`struct` 怎样把数据组织在一起，以及栈和堆的区别。学会它，就理解了 Java 中「引用」「对象在堆上」「垃圾回收」到底替你做了什么。
+## 适用条件 {#_2}
 
-## 闯关任务
+函数返回后，局部数组的存储已经结束，不能把那个地址交回去。`realloc` 失败时返回空指针，原来的那块内存仍然有效，所以要用另一个指针接收返回值。释放链表节点之前先记下 `next`，否则 `free` 之后再读 `next` 就是 use-after-free。
 
-- [ ] 能够声明和遍历数组，解释数组传给函数时退化为指针的含义，以及为什么要同时传长度。
-- [ ] 能够用指针运算遍历数组，说明 `p + 1` 移动的字节数由什么决定。
-- [ ] 能够解释 C 字符串的 `'\0'` 结尾约定，正确使用 `strlen`、`strcmp`、`snprintf` 等函数并避免缓冲区溢出。
-- [ ] 能够定义 `struct`，用 `.` 和 `->` 访问成员，并用 `typedef` 简化写法。
-- [ ] 能够区分栈和堆上的对象生命周期，正确使用 `malloc`、`realloc`、`free`。
-- [ ] 能够实现可增长的动态数组和单链表，并保证没有内存泄漏。
+## 知识要点 {#_3}
 
-## 知识要点
-
-### 进程的内存布局
+### 进程的内存布局 {#_4}
 
 ```mermaid
 flowchart LR
@@ -44,7 +32,7 @@ flowchart LR
 
 栈空间有限（Linux 上默认常见为 8 MiB，可用 `ulimit -s` 查看），大数组和大小在运行时才确定的数据应放在堆上。
 
-### 数组与指针运算
+### 数组与指针运算 {#_5}
 
 ```c
 #include <stddef.h>
@@ -75,7 +63,7 @@ Java 数组自带 `length`，没有指针运算，也不把数组退化为指针
 - 数组传给函数时只传了首地址，函数里 `sizeof a` 得到的是指针大小，所以**必须另外传长度**。
 - C 不检查越界：`a[5]` 能编译通过，但读写它是未定义行为。合法下标是 `0` 到 `n - 1`。
 
-### 字符串与 string.h
+### 字符串与 string.h {#stringh}
 
 C 字符串是以空字符 `'\0'` 结尾的 `char` 数组。`"hi"` 占 3 个字节：`'h'`、`'i'`、`'\0'`。
 
@@ -133,7 +121,7 @@ class CStringPoints {
 - `gets` 已在 C11 中从标准删除，读一行用 `fgets(buf, sizeof buf, stdin)`。
 - `char *s = "hello";` 指向字符串字面量，**不能修改**；要修改请用数组 `char s[] = "hello";`。
 
-### struct
+### struct {#struct}
 
 ```c
 #include <stdio.h>
@@ -192,7 +180,7 @@ class StudentDemo {
 - 结构体的大小可能大于各成员之和，因为编译器会插入**填充**以满足对齐要求，所以总是用 `sizeof` 而不是自己相加。
 - 结构体可以整体赋值和按值传参，但较大的结构体一般传指针。
 
-### malloc 与 free
+### malloc 与 free {#malloc-free}
 
 ```c
 #include <stdio.h>
@@ -226,7 +214,7 @@ Java 用 `new` 在堆上分配，由垃圾回收回收，没有 `malloc`／`free
 
 `calloc(n, size)` 会把内存清零；`realloc(p, new_size)` 调整大小，可能搬到新地址，要用临时变量接收结果，失败时原内存仍然有效。
 
-### 动态数组
+### 动态数组 {#_6}
 
 ```c
 #include <stdio.h>
@@ -302,7 +290,7 @@ class IntVec {
 ```
 
 
-### 单链表
+### 单链表 {#_7}
 
 ```c
 #include <stdio.h>
@@ -384,7 +372,7 @@ class SinglyList {
 > [!WARNING]
 > 内存错误常常「看起来能跑」，换一台机器或换个输入才崩溃。本关的每个程序都应该用 `-fsanitize=address,undefined` 编译运行一遍，详见 [工具、调试与测试](../04-tools-debugging/)。
 
-## 常见误区
+## 常见误区 {#_8}
 
 - **「数组就是指针」**：数组是一块连续的对象，只是在表达式中会退化为指针；`sizeof` 数组和 `sizeof` 指针结果不同。
 - **差一错误（off-by-one）**：循环写成 `i <= n` 会访问 `a[n]`；给字符串分配空间时忘了给 `'\0'` 留 1 个字节。
@@ -392,7 +380,7 @@ class SinglyList {
 - **`p = realloc(p, size)`**：失败时返回空指针，原内存的地址就丢了，造成泄漏。
 - **返回局部数组的地址**：函数返回后那块栈内存已失效，`-Wall` 通常会警告 `function returns address of local variable`。
 
-## 实践任务
+## 实践任务 {#_9}
 
 1. 写函数 `void reverse(int *a, size_t n)`，只用指针（不用下标）原地反转数组。
 2. 不用 `string.h`，自己实现 `my_strlen`、`my_strcmp`、`my_strcpy`，与标准库的结果对比。
@@ -400,7 +388,7 @@ class SinglyList {
 4. 扩展动态数组：增加 `vec_pop`、`vec_get`（带越界检查），以及 `vec_insert(v, index, x)`。
 5. 扩展单链表：实现 `list_length`、`list_find`、`list_remove`（删除第一个等于给定值的节点）和 `list_reverse`，全部用 `-fsanitize=address` 运行确认没有泄漏和越界。
 
-## 资料索引
+## 资料索引 {#_10}
 
 - [CS50x Week 4: Memory](https://cs50.harvard.edu/x/weeks/4/) — 指针、`malloc`、`free`、内存布局，配有经典的「Pointer Fun with Binky」演示；Week 5 讲链表与哈希表（英文）
 - [cppreference：字符串处理](https://en.cppreference.com/w/c/string/byte) — `string.h` 各函数的定义、返回值和注意事项（英文）
@@ -408,38 +396,21 @@ class SinglyList {
 - [SEI CERT C Coding Standard](https://wiki.sei.cmu.edu/confluence/display/c/SEI+CERT+C+Coding+Standard) — 卡内基梅隆大学的 C 安全编码规范，「Memory Management」「Strings」两部分对应本关（英文）
 - [Beej's Guide to C Programming](https://beej.us/guide/bgc/) — 指针、数组、字符串、结构体、动态内存各有专章（英文，免费）
 
-## 通关自测
+## 检查 {#_11}
 
-先独立作答，再展开参考答案核对；简答题答出要点即算对。答对 ≥ 80% 即可进入下一关。
+先独立作答，再展开参考答案核对。
 
-1. 【单选】`char s[] = "hello";` 中 `sizeof s` 和 `strlen(s)` 分别是：
-    - A. 5 和 5
-    - B. 6 和 5
-    - C. 5 和 6
-    - D. 8 和 5
-2. 【单选】`int *p` 指向地址 `0x1000`，`int` 为 4 字节，`p + 2` 指向：
-    - A. `0x1002`
-    - B. `0x1004`
-    - C. `0x1008`
-    - D. `0x1010`
-3. 【单选】下面哪种写法最安全地扩容？
-    - A. `p = realloc(p, n);`
-    - B. `int *t = realloc(p, n); if (t != nullptr) p = t;`
-    - C. `free(p); p = malloc(n);`
-    - D. `p = malloc(n);`
-4. 【简答】下面的函数有什么问题？怎么改？`char *make_greeting(void) { char buf[32]; snprintf(buf, sizeof buf, "hi"); return buf; }`
-5. 【简答】释放单链表时，为什么要先保存 `next` 再 `free` 当前节点？
+1. 【简答】下面的函数有什么问题？怎么改？`char *make_greeting(void) { char buf[32]; snprintf(buf, sizeof buf, "hi"); return buf; }`
+2. 【简答】释放单链表时，为什么要先保存 `next` 再 `free` 当前节点？
 
 <details markdown><summary>参考答案</summary>
 
-1. B — 数组包含结尾的 `'\0'`，共 6 字节；`strlen` 不计 `'\0'`。
-2. C — 指针加 2 前进 2 个 `int`，即 8 字节。
-3. B — `realloc` 失败返回空指针而原内存仍有效，用临时变量接收才不会丢失原指针。
-4. 返回了栈上局部数组的地址，函数返回后该内存失效，调用者使用它是未定义行为。可改为用 `malloc` 分配并让调用者 `free`，或由调用者传入缓冲区和长度。
-5. `free` 之后节点内存已归还，再读 `node->next` 是 use-after-free；先保存 `next` 才能安全地继续遍历。
+1. 返回了栈上局部数组的地址，函数返回后该内存失效，调用者使用它是未定义行为。可改为用 `malloc` 分配并让调用者 `free`，或由调用者传入缓冲区和长度。
+2. `free` 之后节点内存已归还，再读 `node->next` 是 use-after-free；先保存 `next` 才能安全地继续遍历。
 
 </details>
 
 ---
 
 ← [上一节：核心概念](../02-core-concepts/) · [返回 编程入门](../) · [下一节：工具、调试与测试](../04-tools-debugging/) →
+
