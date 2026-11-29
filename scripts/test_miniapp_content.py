@@ -312,6 +312,13 @@ def main() -> None:
 
     option_re = re.compile(r"^[A-D]\.\s")
     nested_quizzes = 0
+    body_chapters = {
+        "getting-started/01-what-is-a-computer",
+        "getting-started/02-using-a-computer",
+        "getting-started/03-internet-basics",
+        "getting-started/04-learning-to-learn",
+        "getting-started/05-tech-english",
+    }
     knowledge_chapters = {
         "java/03-core-advanced",
         "java/04-io-nio",
@@ -328,6 +335,19 @@ def main() -> None:
         if item["kind"] != "chapter":
             continue
         if item["id"] in knowledge_chapters:
+            continue
+        if item["id"] in body_chapters:
+            headings = [
+                block.get("text") or ""
+                for block in item["blocks"]
+                if block.get("t") == "h"
+            ]
+            assert "通关自测" not in headings, item["id"]
+            assert any(text.startswith("检查 ") for text in headings), item["id"]
+            visible = b.block_text(item["blocks"])
+            assert "通关自测" not in visible, item["id"]
+            assert "闯关" not in visible, item["id"]
+            assert "答对 ≥ 80%" not in visible, item["id"]
             continue
         quiz_ol = None
         seen_quiz = False
@@ -368,7 +388,7 @@ def main() -> None:
         answer_numbers = [entry["n"] for entry in answers[0]["items"]]
         assert answer_numbers == list(range(1, len(answer_numbers) + 1)), item["id"]
         assert all("blocks" not in entry for entry in answers[0]["items"]), item["id"]
-    assert nested_quizzes == 20
+    assert nested_quizzes == 15
 
     computer = catalog["docs"]["getting-started/01-what-is-a-computer"]
     practice = next(
@@ -380,7 +400,7 @@ def main() -> None:
     assert [entry["n"] for entry in practice["items"]] == [1, 2, 3, 4, 5]
     assert all("blocks" not in entry for entry in practice["items"])
     goals = next(block for block in computer["blocks"] if block.get("t") == "ul")
-    assert b.plain(goals["items"][0]["inlines"]).startswith("☐ ")
+    assert b.plain(goals["items"][0]["inlines"]).startswith("操作系统")
     assert all("blocks" not in entry for entry in goals["items"])
     computer_search = next(row for row in catalog["search"] if row["id"] == computer["id"])
     assert "寄存器" in computer_search["bodyText"]
