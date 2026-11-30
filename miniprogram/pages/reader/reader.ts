@@ -1,4 +1,5 @@
 import { chapterIdSet, getCatalog, getDoc } from "../../data/index";
+import { loadChapterPack } from "../../data/packages";
 import type { Block, TocItem } from "../../data/types";
 import { clearHint as hintFor, loadProgress, toggleChapter } from "../../utils/progress";
 import { pushRecent } from "../../utils/recent";
@@ -12,12 +13,21 @@ function neighbors(docId: string): { prev: NavRef | null; next: NavRef | null } 
   const catalog = getCatalog();
   for (const group of catalog.groups) {
     for (const topic of group.topics) {
+      if (topic.id === docId) {
+        const first = topic.chapters[0];
+        return {
+          prev: null,
+          next: first ? { id: first.id, label: `${first.num} ${first.titleZh}` } : null,
+        };
+      }
       const index = topic.chapters.findIndex((chapter) => chapter.id === docId);
       if (index < 0) continue;
       const prev = topic.chapters[index - 1];
       const next = topic.chapters[index + 1];
       return {
-        prev: prev ? { id: prev.id, label: `${prev.num} ${prev.titleZh}` } : null,
+        prev: prev
+          ? { id: prev.id, label: `${prev.num} ${prev.titleZh}` }
+          : { id: topic.id, label: "主题说明" },
         next: next ? { id: next.id, label: `${next.num} ${next.titleZh}` } : null,
       };
     }
@@ -55,7 +65,9 @@ Page({
     canClear: false,
     cleared: false,
     clearHint: "",
+    loading: false,
   },
+  ticket: 0,
   onLoad(query: Record<string, string | undefined>) {
     this.load(decodeURIComponent(query.id || ""));
   },
@@ -67,16 +79,11 @@ Page({
   },
   load(id: string) {
     const doc = id ? getDoc(id) : null;
-    if (doc && doc.kind === "topic") {
-      wx.redirectTo({
-        url: `/pages/category/category?topic=${encodeURIComponent(doc.topicId)}`,
-      });
-      return;
-    }
     if (!doc) {
       this.setData({
         docId: id,
         missing: true,
+        loading: false,
         blocks: [],
         tocOpen: false,
         canClear: false,
@@ -94,19 +101,23 @@ Page({
     const navTitle = doc.num ? `${doc.num} ${doc.titleZh}` : doc.titleZh;
     wx.setNavigationBarTitle({ title: navTitle });
     const edge = neighbors(doc.id);
+    const mine = ++this.ticket;
+    const chapter = doc.kind === "chapter";
+    const packaged = Boolean(doc.packageId);
     this.setData({
       docId: doc.id,
       missing: false,
+      loading: packaged,
       title: doc.titleEn ? `${doc.titleZh} ${doc.titleEn}` : doc.titleZh,
       crumb: doc.num ? `${topicName} › ${doc.num}` : topicName || "路线",
       minutesLabel: `约 ${doc.minutes} 分钟`,
-      toc: doc.toc,
+      toc: packaged ? [] : doc.toc,
       tocOpen: false,
-      blocks: doc.blocks,
+      blocks: packaged ? [] : doc.blocks,
       prev: edge.prev,
       next: edge.next,
       anchor: "",
-      ...progressFields(doc.id, doc.kind === "chapter"),
+      ...progressFields(doc.id, chapter),
     });
     pushRecent({
       id: doc.id,
@@ -114,6 +125,22 @@ Page({
       pathLabel: doc.id,
       ts: Date.now(),
     });
+    if (!packaged || !doc.packageId) return;
+    const packageId = doc.packageId;
+    loadChapterPack(packageId)
+      .then((pack) => {
+        if (mine !== this.ticket) return;
+        const body = pack.docs[doc.id];
+        if (!body) {
+          this.setData({ missing: true, loading: false, blocks: [] });
+          return;
+        }
+        this.setData({ loading: false, blocks: body.blocks, toc: body.toc });
+      })
+      .catch(() => {
+        if (mine !== this.ticket) return;
+        this.setData({ missing: true, loading: false, blocks: [] });
+      });
   },
   retry() {
     this.load(this.data.docId);

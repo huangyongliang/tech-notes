@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Build the fixed 35-doc miniapp catalog from Markdown.
+"""Build the miniapp catalog from the site's merged knowledge topics.
 
-Reads only the manifest below, which must match miniprogram/content-selection.json
-(roadmap + 零基础 / 计算机基础 / 编程入门 / Java, 35 paths).
-Writes miniprogram/data/catalog.ts: title metadata plus a block tree
-(callout / code / diagram / fold / paragraphs). ```mermaid fences are rendered
-to PNGs by scripts/render_mermaid.py (mmdc). The miniapp shows those images
-with native components. No network, no web-view, no runtime Markdown parser.
+The topic list and chapter order come from the homepage rows and each topic's
+chapter table, not from sorted directory names. Inbox and site chrome stay
+out. The manifest written to miniprogram/content-selection.json must match.
+
+Writes miniprogram/data/catalog.ts with topic cards and the full search index.
+Each topic's block tree goes to miniprogram/packages/<topic>/content.ts.
+```mermaid fences are rendered to PNGs in the reader subpackage by
+scripts/render_mermaid.py (mmdc). The miniapp shows those images with native
+components. No network, no web-view, no runtime Markdown parser.
 
 Usage:
   python3 scripts/build_miniapp_content.py
@@ -25,90 +28,70 @@ import site_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "miniprogram" / "data" / "catalog.ts"
+PACKAGES_TS = ROOT / "miniprogram" / "data" / "packages.ts"
 SELECTION = ROOT / "miniprogram" / "content-selection.json"
+SOURCE_COMMIT = "f69b6c1559a821463f05005cc1ca825763211030"
 
-# Locked content set. Adding or removing a path must stay at 35 docs.
-EXPECTED_DOC_COUNT = 35
-
-TOPICS = [
-    {
-        "id": "getting-started",
-        "group": "基础",
-        "num": "01",
-        "title_zh": "零基础入门",
-        "title_en": "Getting Started",
-        "blurb": "电脑、网络、自学方法",
-        "status": "wip",
-        "chapters": [
-            "01-what-is-a-computer",
-            "02-using-a-computer",
-            "03-internet-basics",
-            "04-learning-to-learn",
-            "05-tech-english",
-        ],
-    },
-    {
-        "id": "cs-basics",
-        "group": "基础",
-        "num": "02",
-        "title_zh": "计算机基础",
-        "title_en": "CS Basics",
-        "blurb": "组成 · OS · Linux · Git · 网络 · DSA",
-        "status": "wip",
-        "chapters": [
-            "01-computer-organization",
-            "02-operating-systems",
-            "03-linux-shell",
-            "04-git",
-            "05-networking",
-            "06-data-structures-algorithms",
-            "07-databases",
-        ],
-    },
-    {
-        "id": "programming-basics",
-        "group": "基础",
-        "num": "03",
-        "title_zh": "编程入门",
-        "title_en": "Programming Basics",
-        "blurb": "第一门语言 C · 核心概念 · 小项目",
-        "status": "wip",
-        "chapters": [
-            "01-first-language-c",
-            "02-core-concepts",
-            "03-memory-and-data",
-            "04-tools-debugging",
-            "05-problem-solving",
-            "06-small-projects",
-        ],
-    },
-    {
-        "id": "java",
-        "group": "技术栈",
-        "num": "04",
-        "title_zh": "Java 技术栈",
-        "title_en": "Java Stack",
-        "blurb": "语言 · JVM · 并发 · Spring",
-        "status": "wip",
-        "chapters": [
-            "01-language-basics",
-            "02-collections",
-            "03-core-advanced",
-            "04-io-nio",
-            "05-concurrency",
-            "06-jvm",
-            "07-build-tools",
-            "08-testing",
-            "09-spring",
-            "10-persistence",
-            "11-performance-diagnostics",
-            "12-ecosystem-trends",
-        ],
-    },
-]
+# Homepage order. Roadmap is a document, not a topic card.
+TOPIC_ORDER = (
+    "roadmap",
+    "getting-started",
+    "cs-basics",
+    "cs-theory",
+    "programming-basics",
+    "java",
+    "microservices",
+    "ai",
+    "programming",
+    "web",
+    "systems",
+    "devops",
+    "product-research",
+    "software-engineering",
+    "sre",
+)
+EXCLUDED_TOPICS = {"inbox"}
+GROUP_OF = {
+    "getting-started": "基础",
+    "cs-basics": "基础",
+    "cs-theory": "基础",
+    "programming-basics": "基础",
+    "java": "技术栈",
+    "microservices": "技术栈",
+    "ai": "技术栈",
+    "programming": "专题",
+    "web": "专题",
+    "systems": "专题",
+    "devops": "专题",
+    "product-research": "专题",
+    "software-engineering": "专题",
+    "sre": "专题",
+}
+# Card English names already on the v2 topics page.
+CARD_TITLE_EN = {
+    "getting-started": "Getting Started",
+    "cs-basics": "CS Basics",
+    "programming-basics": "Programming Basics",
+    "java": "Java Stack",
+}
+CARD_BLURB = {
+    "getting-started": "电脑、网络、自学方法",
+    "cs-basics": "组成 · OS · Linux · Git · 网络 · DSA",
+    "programming-basics": "第一门语言 C · 核心概念 · 小项目",
+    "java": "语言 · JVM · 并发 · Spring",
+}
+EDITORIAL_STATUS = {
+    "complete": ("complete", "已完成"),
+    "building": ("wip", "搭建中"),
+    "planned": ("todo", "待开始"),
+}
+CHAPTER_ROW_RE = re.compile(
+    r"^\|\s*(?P<num>\d+)\s*\|\s*\[[^\]]+\]\((?P<href>[^)/]+)/?\)\s*\|.*\|\s*[🟢🟡⚪]\s*\|\s*$",
+    re.M,
+)
 
 ROADMAP_PATH = "topics/roadmap/README.md"
-STATUS_LABEL = {"wip": "搭建中", "todo": "待开始"}
+STATUS_LABEL = {"wip": "搭建中", "todo": "待开始", "complete": "已完成"}
 HAN_RE = re.compile(r"[\u4e00-\u9fff]")
 FENCE_RE = re.compile(r"```[\s\S]*?```")
 DETAILS_RE = re.compile(r"<details[\s\S]*?</details>", re.I)
@@ -121,6 +104,156 @@ TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 ALERT_RE = re.compile(r"^\[!(NOTE|TIP|WARNING)\]\s*$", re.I)
 SUMMARY_RE = re.compile(r"<summary>(.*?)</summary>", re.I | re.S)
 LATIN_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9/&+.'’:-]*|&|/")
+
+
+def chapter_dirs_on_disk(topic_id: str) -> list[str]:
+    root = ROOT / "topics" / topic_id
+    names = []
+    for child in sorted(root.iterdir()):
+        if child.is_dir() and (child / "README.md").is_file():
+            names.append(child.name)
+    return names
+
+
+def chapters_in_table(topic_id: str) -> list[tuple[str, str]]:
+    """Chapter number and directory, in the topic README table order."""
+    text = (ROOT / "topics" / topic_id / "README.md").read_text(encoding="utf-8")
+    found: list[tuple[str, str]] = []
+    for match in CHAPTER_ROW_RE.finditer(text):
+        slug = match.group("href").strip().strip("/")
+        if not slug or "/" in slug or slug.startswith("."):
+            raise SystemExit(f"{topic_id} chapter link is not a local directory: {slug}")
+        found.append((f"{int(match.group('num')):02d}", slug))
+    if not found:
+        raise SystemExit(f"{topic_id} chapter table is empty")
+    slugs = [slug for _num, slug in found]
+    if len(slugs) != len(set(slugs)):
+        raise SystemExit(f"{topic_id} chapter table repeats a directory")
+    disk = chapter_dirs_on_disk(topic_id)
+    if sorted(slugs) != disk:
+        raise SystemExit(
+            f"{topic_id} chapter table drifted from disk.\n"
+            f"  table: {slugs}\n"
+            f"  disk:  {disk}"
+        )
+    return found
+
+
+def blurb_from_homepage(topic_id: str, desc: str) -> str:
+    if topic_id in CARD_BLURB:
+        return CARD_BLURB[topic_id]
+    text = re.sub(r"[，,]\s*\d+\s*个子主题.*$", "", desc.strip())
+    text = re.sub(r"\s*·\s*\d+\s*个子主题.*$", "", text)
+    text = re.sub(r"[，,]\s*只在网站.*$", "", text)
+    text = re.split(r"[;；]", text, maxsplit=1)[0].strip(" ，,·")
+    if not text:
+        raise SystemExit(f"{topic_id} homepage blurb is empty")
+    return text
+
+
+def title_en_for(topic_id: str, rel: str) -> str:
+    if topic_id in CARD_TITLE_EN:
+        return CARD_TITLE_EN[topic_id]
+    title = site_catalog.PAGE_TITLE_EN.get(rel)
+    if not title:
+        raise SystemExit(f"no English card title for {rel}")
+    return title
+
+
+def homepage_topics() -> list[dict]:
+    """Topic cards in homepage order. Chapter lists follow each site table."""
+    text = (ROOT / "website" / "index.md").read_text(encoding="utf-8")
+    statuses = site_catalog.homepage_statuses()
+    rows: list[dict] = []
+    for match in site_catalog.INDEX_ROW_RE.finditer(text):
+        href = match.group("href")
+        parts = href.split("/")
+        if len(parts) != 3 or parts[0] != "topics" or parts[2] != "README.md":
+            raise SystemExit(f"unexpected homepage href {href}")
+        topic_id = parts[1]
+        if topic_id in EXCLUDED_TOPICS:
+            raise SystemExit(f"{topic_id} is excluded from the miniapp")
+        editorial = statuses.get(href)
+        if editorial not in EDITORIAL_STATUS:
+            raise SystemExit(f"no editorial status for {href}")
+        status, status_label = EDITORIAL_STATUS[editorial]
+        if status_label != STATUS_LABEL[status]:
+            raise SystemExit(f"status label drifted for {topic_id}")
+        row = {
+            "id": topic_id,
+            "num": f"{int(match.group('num')):02d}",
+            "title_zh": match.group("title").strip(),
+            "title_en": title_en_for(topic_id, href),
+            "blurb": blurb_from_homepage(topic_id, match.group("desc")),
+            "status": status,
+            "status_label": status_label,
+            "group": GROUP_OF.get(topic_id, ""),
+            "chapters": [] if topic_id == "roadmap" else chapters_in_table(topic_id),
+        }
+        if topic_id != "roadmap" and not row["group"]:
+            raise SystemExit(f"no group for {topic_id}")
+        rows.append(row)
+    found_ids = tuple(row["id"] for row in rows)
+    if found_ids != TOPIC_ORDER:
+        raise SystemExit(f"homepage topic order drifted.\n  site: {found_ids}\n  lock: {TOPIC_ORDER}")
+    return rows
+
+
+def package_ids() -> list[str]:
+    """One subpackage per topic, homepage order, including roadmap."""
+    return [row["id"] for row in homepage_topics()]
+
+
+def included_paths(rows: list[dict] | None = None) -> list[str]:
+    rows = rows if rows is not None else homepage_topics()
+    paths: list[str] = []
+    for row in rows:
+        paths.append(f"topics/{row['id']}/README.md")
+        for _num, slug in row["chapters"]:
+            paths.append(f"topics/{row['id']}/{slug}/README.md")
+    banned_exact = {"STYLE.md", "CONTRIBUTING.md", "topics/inbox/README.md"}
+    for path in paths:
+        if path in banned_exact or path.startswith(("topics/inbox/", "notes/", "resources/")):
+            raise SystemExit(f"excluded path entered the catalog: {path}")
+    if len(paths) != len(set(paths)):
+        raise SystemExit("duplicate catalog path")
+    return paths
+
+
+def selection_document(rows: list[dict] | None = None) -> dict:
+    rows = rows if rows is not None else homepage_topics()
+    paths = included_paths(rows)
+    topics = []
+    for row in rows:
+        source_paths = [f"topics/{row['id']}/README.md"]
+        source_paths.extend(
+            f"topics/{row['id']}/{slug}/README.md" for _num, slug in row["chapters"]
+        )
+        topics.append({"id": row["id"], "title": row["title_zh"], "sourcePaths": source_paths})
+    return {
+        "version": 1,
+        "status": "unfrozen",
+        "appId": "wx9982c4527dbdc2e3",
+        "sourceCommit": SOURCE_COMMIT,
+        "repo": "huangyongliang/tech-notes",
+        "notes": [
+            "收录站点首页上已合并的知识主题，含每个主题首页，以及该主题表格里的章节。",
+            "章节顺序跟主题页表格，不按目录名重排。",
+            "不收录 inbox，也不收录 STYLE、CONTRIBUTING、notes、resources。",
+            "主包只有壳、主题卡和全部搜索索引。每个主题的正文在各自的分包里。",
+        ],
+        "documentCount": len(paths),
+        "included": paths,
+        "topics": topics,
+        "excluded": [
+            "topics/inbox/README.md",
+            "notes/",
+            "resources/",
+            "STYLE.md",
+            "CONTRIBUTING.md",
+        ],
+        "siteBaseUrl": "https://huangyongliang.github.io/tech-notes/",
+    }
 
 
 def count_han(markdown: str) -> int:
@@ -501,6 +634,64 @@ def title_parts(*values) -> list[str]:
     return parts
 
 
+def prose_from_blocks(blocks: list[dict]) -> str:
+    """Snippet prose. Drops fenced code, diagrams, and 参考答案 folds."""
+    parts: list[str] = []
+
+    def walk(items: list[dict]) -> None:
+        for block in items:
+            kind = block.get("t")
+            if kind in {"code", "fold", "diagram"}:
+                continue
+            if kind == "h":
+                parts.append(block.get("text") or "")
+            elif kind == "p":
+                parts.append(plain(block.get("inlines") or []))
+            elif kind in {"ul", "ol"}:
+                for item in block.get("items") or []:
+                    parts.append(plain(item.get("inlines") or []))
+                    nested = item.get("blocks")
+                    if isinstance(nested, list):
+                        walk(nested)
+            elif kind == "table":
+                for cell in block.get("header") or []:
+                    parts.append(plain(cell))
+                for row in block.get("rows") or []:
+                    for cell in row:
+                        parts.append(plain(cell))
+            elif kind in {"quote", "callout"}:
+                walk(block.get("blocks") or [])
+
+    walk(blocks)
+    return "\n".join(part for part in parts if part.strip())
+
+
+def code_from_blocks(blocks: list[dict]) -> str:
+    """Fenced code for search. Skips mermaid source. One copy, not the prose."""
+    parts: list[str] = []
+
+    def walk(items: list[dict]) -> None:
+        for block in items:
+            kind = block.get("t")
+            if kind == "code":
+                if block.get("lang") == "mermaid":
+                    continue
+                text = block.get("code") or ""
+                if text.strip():
+                    parts.append(text)
+                continue
+            if kind in {"quote", "callout", "fold"}:
+                walk(block.get("blocks") or [])
+            elif kind in {"ul", "ol"}:
+                for item in block.get("items") or []:
+                    nested = item.get("blocks")
+                    if isinstance(nested, list):
+                        walk(nested)
+
+    walk(blocks)
+    return "\n".join(parts).lower()
+
+
 def search_entry(doc: dict) -> dict:
     title = " ".join(title_parts(doc.get("titleZh"), doc.get("titleEn")))
     return {
@@ -510,7 +701,8 @@ def search_entry(doc: dict) -> dict:
         "title": title,
         "path": doc["path"],
         "titleText": "\n".join(title_parts(doc.get("titleZh"), doc.get("titleEn"))).lower(),
-        "bodyText": block_text(doc["blocks"]).lower(),
+        "prose": prose_from_blocks(doc["blocks"]),
+        "code": code_from_blocks(doc["blocks"]),
     }
 
 
@@ -543,25 +735,24 @@ def rel_posix(path: Path) -> str:
     return path.relative_to(ROOT).as_posix()
 
 
-def whitelist_paths() -> set[str]:
+def whitelist_paths() -> list[str]:
     data = json.loads(SELECTION.read_text(encoding="utf-8"))
     included = data.get("included")
-    if data.get("documentCount") != EXPECTED_DOC_COUNT or not isinstance(included, list):
-        raise SystemExit(f"{SELECTION.name} must list {EXPECTED_DOC_COUNT} docs")
-    if len(included) != EXPECTED_DOC_COUNT or len(set(included)) != EXPECTED_DOC_COUNT:
-        raise SystemExit(f"{SELECTION.name} is not an exact {EXPECTED_DOC_COUNT}-path set")
-    return set(included)
+    if not isinstance(included, list) or data.get("documentCount") != len(included):
+        raise SystemExit(f"{SELECTION.name} documentCount does not match included")
+    if len(included) != len(set(included)):
+        raise SystemExit(f"{SELECTION.name} repeats a path")
+    return list(included)
 
 
-def assert_whitelist(docs: dict[str, dict]) -> None:
-    got = {doc["path"] for doc in docs.values()}
+def assert_whitelist(docs: dict[str, dict], rows: list[dict]) -> None:
+    got = [doc["path"] for doc in docs.values()]
     want = whitelist_paths()
-    if got != want:
-        missing = sorted(want - got)
-        extra = sorted(got - want)
+    expected = included_paths(rows)
+    if got != expected or want != expected:
         raise SystemExit(
-            "catalog drifted from content-selection.json\n"
-            f"missing {missing}\nextra {extra}"
+            "catalog drifted from the site tables or content-selection.json\n"
+            f"catalog {len(got)} selection {len(want)} site {len(expected)}"
         )
 
 
@@ -584,30 +775,14 @@ def load_doc(path: Path, *, doc_id: str, kind: str, topic_id: str, num: str) -> 
         "minutes": minutes_for(han),
         "han": han,
         "path": rel_posix(path),
+        "packageId": topic_id,
         "blocks": blocks,
         "toc": toc,
     }
 
 
-def chapter_dirs_on_disk(topic_id: str) -> list[str]:
-    root = ROOT / "topics" / topic_id
-    names = []
-    for child in sorted(root.iterdir()):
-        if child.is_dir() and (child / "README.md").is_file():
-            names.append(child.name)
-    return names
-
-
 def build_catalog() -> dict:
-    for topic in TOPICS:
-        disk = chapter_dirs_on_disk(topic["id"])
-        if disk != topic["chapters"]:
-            raise SystemExit(
-                f"{topic['id']} chapters drifted from the fixed manifest.\n"
-                f"  manifest: {topic['chapters']}\n"
-                f"  disk:     {disk}"
-            )
-
+    rows = homepage_topics()
     docs: dict[str, dict] = {}
     roadmap = load_doc(
         ROOT / ROADMAP_PATH,
@@ -619,7 +794,9 @@ def build_catalog() -> dict:
     docs[roadmap["id"]] = roadmap
 
     groups: dict[str, dict] = {}
-    for topic in TOPICS:
+    for topic in rows:
+        if topic["id"] == "roadmap":
+            continue
         readme = ROOT / "topics" / topic["id"] / "README.md"
         topic_doc = load_doc(
             readme,
@@ -630,9 +807,8 @@ def build_catalog() -> dict:
         )
         docs[topic_doc["id"]] = topic_doc
         chapters = []
-        for slug in topic["chapters"]:
+        for num, slug in topic["chapters"]:
             path = ROOT / "topics" / topic["id"] / slug / "README.md"
-            num = slug.split("-", 1)[0]
             chapter = load_doc(
                 path,
                 doc_id=f"{topic['id']}/{slug}",
@@ -659,7 +835,8 @@ def build_catalog() -> dict:
             "titleEn": topic["title_en"],
             "blurb": topic["blurb"],
             "status": topic["status"],
-            "statusLabel": STATUS_LABEL[topic["status"]],
+            "statusLabel": topic["status_label"],
+            "packageId": topic["id"],
             "summary": topic_doc["summary"],
             "count": len(chapters),
             "chapters": chapters,
@@ -670,10 +847,7 @@ def build_catalog() -> dict:
         )
         group["topics"].append(card)
 
-    if len(docs) != EXPECTED_DOC_COUNT:
-        raise SystemExit(f"manifest count {len(docs)} != {EXPECTED_DOC_COUNT}")
-
-    assert_whitelist(docs)
+    assert_whitelist(docs, rows)
     diagram_stats = render_mermaid.attach_diagrams(docs)
 
     return {
@@ -682,12 +856,13 @@ def build_catalog() -> dict:
         "groups": list(groups.values()),
         "roadmap": {
             "id": roadmap["id"],
-            "num": "",
+            "num": roadmap["num"],
             "titleZh": roadmap["titleZh"],
             "titleEn": roadmap["titleEn"],
             "summary": roadmap["summary"],
             "minutes": roadmap["minutes"],
             "path": roadmap["path"],
+            "packageId": "roadmap",
         },
         "docs": docs,
         "search": [search_entry(doc) for doc in docs.values()],
@@ -695,32 +870,152 @@ def build_catalog() -> dict:
     }
 
 
-def render_ts(catalog: dict) -> str:
+def json_module(export_name: str, payload: dict) -> str:
     # JSON.parse keeps the generated module typed as `any` so `tsc` does not
     # infer a giant literal. Content is still static data, not a remote fetch.
-    public = {key: value for key, value in catalog.items() if key != "_diagrams"}
-    payload = json.dumps(public, ensure_ascii=False, separators=(",", ":"))
-    payload = (
-        payload.replace("\u2028", "\\u2028")
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    encoded = (
+        encoded.replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
         .replace("<", "\\u003c")
     )
-    literal = json.dumps(payload, ensure_ascii=False)
+    literal = json.dumps(encoded, ensure_ascii=False)
     return (
         "/* Generated by scripts/build_miniapp_content.py. Do not edit. */\n"
-        "export const CATALOG = JSON.parse("
+        f"export const {export_name} = JSON.parse("
         + literal
         + ");\n"
     )
 
 
+def slim_doc(doc: dict) -> dict:
+    """Main-package copy. Bodies live in the topic subpackage."""
+    kept = {key: value for key, value in doc.items() if key not in {"blocks", "toc"}}
+    kept["blocks"] = []
+    kept["toc"] = []
+    return kept
+
+
+def main_payload(catalog: dict) -> dict:
+    return {
+        "version": catalog["version"],
+        "docCount": catalog["docCount"],
+        "groups": catalog["groups"],
+        "roadmap": catalog["roadmap"],
+        "docs": {doc_id: slim_doc(doc) for doc_id, doc in catalog["docs"].items()},
+        "search": catalog["search"],
+    }
+
+
+def package_payload(catalog: dict, package_id: str) -> dict:
+    docs = {}
+    for doc in catalog["docs"].values():
+        if doc.get("packageId") != package_id:
+            continue
+        docs[doc["id"]] = {"blocks": doc["blocks"], "toc": doc["toc"]}
+    if not docs:
+        raise SystemExit(f"package {package_id} has no bodies")
+    return {"id": package_id, "docs": docs}
+
+
+def render_ts(catalog: dict) -> str:
+    return json_module("CATALOG", main_payload(catalog))
+
+
+def render_package(catalog: dict, package_id: str) -> str:
+    return json_module("CONTENT", package_payload(catalog, package_id))
+
+
+def render_packages_ts(ids: list[str] | None = None) -> str:
+    ids = ids if ids is not None else package_ids()
+    cases = "\n".join(
+        f'    case "{package_id}":\n'
+        f'      return require.async("../packages/{package_id}/content").then(asPack);'
+        for package_id in ids
+    )
+    return (
+        'import type { Block, TocItem } from "./types";\n'
+        "\n"
+        "export interface ChapterBody {\n"
+        "  blocks: Block[];\n"
+        "  toc: TocItem[];\n"
+        "}\n"
+        "\n"
+        "export interface ChapterPack {\n"
+        "  id: string;\n"
+        "  docs: Record<string, ChapterBody>;\n"
+        "}\n"
+        "\n"
+        "type Loaded = ChapterPack & { CONTENT?: ChapterPack };\n"
+        "\n"
+        "function asPack(mod: Loaded): ChapterPack {\n"
+        "  const pack = mod && mod.CONTENT ? mod.CONTENT : mod;\n"
+        "  if (!pack || !pack.docs) {\n"
+        "    throw new Error(\"chapter pack missing\");\n"
+        "  }\n"
+        "  return pack;\n"
+        "}\n"
+        "\n"
+        "const loading = new Map<string, Promise<ChapterPack>>();\n"
+        "\n"
+        "function requestPack(packageId: string): Promise<ChapterPack> {\n"
+        "  // Paths are string literals so the miniprogram bundler can see each subpackage.\n"
+        "  switch (packageId) {\n"
+        f"{cases}\n"
+        "    default:\n"
+        "      return Promise.reject(new Error(\"unknown chapter package\"));\n"
+        "  }\n"
+        "}\n"
+        "\n"
+        "/** Download a topic subpackage. Repeated calls share one in-flight request. */\n"
+        "export function loadChapterPack(packageId: string): Promise<ChapterPack> {\n"
+        "  const existing = loading.get(packageId);\n"
+        "  if (existing) return existing;\n"
+        "  const pending = requestPack(packageId).catch((error: unknown) => {\n"
+        "    loading.delete(packageId);\n"
+        "    throw error;\n"
+        "  });\n"
+        "  loading.set(packageId, pending);\n"
+        "  return pending;\n"
+        "}\n"
+    )
+
+
+def package_dir(package_id: str) -> Path:
+    return ROOT / "miniprogram" / "packages" / package_id
+
+
+def write_package_stub(package_id: str) -> None:
+    dest = package_dir(package_id)
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "index.ts").write_text("Page({});\n", encoding="utf-8")
+    (dest / "index.wxml").write_text("<view></view>\n", encoding="utf-8")
+    (dest / "index.wxss").write_text("", encoding="utf-8")
+    (dest / "index.json").write_text(
+        '{ "navigationBarTitleText": "大蒜技术栈" }\n',
+        encoding="utf-8",
+    )
+
+
 def main() -> None:
+    rows = homepage_topics()
+    selection = selection_document(rows)
+    SELECTION.write_text(
+        json.dumps(selection, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     catalog = build_catalog()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(render_ts(catalog), encoding="utf-8")
+    PACKAGES_TS.write_text(render_packages_ts(package_ids()), encoding="utf-8")
+    for package_id in package_ids():
+        write_package_stub(package_id)
+        content = package_dir(package_id) / "content.ts"
+        content.write_text(render_package(catalog, package_id), encoding="utf-8")
     stats = catalog.get("_diagrams") or {}
     print(
         f"wrote {OUT.relative_to(ROOT)} ({catalog['docCount']} docs, "
+        f"{len(package_ids())} topic packages, "
         f"{stats.get('count', 0)} diagrams, {stats.get('bytes', 0)} png bytes, "
         f"{stats.get('failures', 0)} render failures)"
     )

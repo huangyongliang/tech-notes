@@ -18,9 +18,9 @@ export interface QueryDoc {
   topicId: string;
   title: string;
   titleText: string;
-  bodyText: string;
-  where: string;
   prose: string;
+  code: string;
+  where: string;
 }
 
 export interface QueryHit {
@@ -154,14 +154,14 @@ export function snippetRuns(prose: string, needle: string): TextRun[] {
   return stamp(runs);
 }
 
-/** Title hits first, then body hits. Order inside a rank follows the catalog. */
+/** Title hits first, then prose or fenced-code hits. Order inside a rank follows the catalog. */
 export function queryDocs(docs: QueryDoc[], raw: string): QueryHit[] {
   const needle = raw.trim().toLowerCase();
   if (!needle) return [];
   const ranked: { index: number; rank: number; hit: QueryHit }[] = [];
   docs.forEach((doc, index) => {
     const inTitle = doc.titleText.includes(needle);
-    const inBody = doc.bodyText.includes(needle);
+    const inBody = doc.prose.toLowerCase().includes(needle) || doc.code.toLowerCase().includes(needle);
     if (!inTitle && !inBody) return;
     ranked.push({
       index,

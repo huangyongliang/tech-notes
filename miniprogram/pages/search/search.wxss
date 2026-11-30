@@ -25,6 +25,8 @@
   font-size: var(--tn-fs-md);
   font-weight: 700;
   line-height: 1.35;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .tn-hit__where {

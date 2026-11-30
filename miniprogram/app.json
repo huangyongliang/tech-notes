@@ -11,6 +11,81 @@
       "root": "pages/reader",
       "name": "reader",
       "pages": ["reader"]
+    },
+    {
+      "root": "packages/roadmap",
+      "name": "roadmap",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/getting-started",
+      "name": "getting-started",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/cs-basics",
+      "name": "cs-basics",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/cs-theory",
+      "name": "cs-theory",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/programming-basics",
+      "name": "programming-basics",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/java",
+      "name": "java",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/microservices",
+      "name": "microservices",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/ai",
+      "name": "ai",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/programming",
+      "name": "programming",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/web",
+      "name": "web",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/systems",
+      "name": "systems",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/devops",
+      "name": "devops",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/product-research",
+      "name": "product-research",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/software-engineering",
+      "name": "software-engineering",
+      "pages": ["index"]
+    },
+    {
+      "root": "packages/sre",
+      "name": "sre",
+      "pages": ["index"]
     }
   ],
   "preloadRule": {

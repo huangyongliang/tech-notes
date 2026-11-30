@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lock the miniapp skeleton: 35 docs, build-time nodes, no web-view.
+"""Lock the miniapp skeleton: merged-topic docs, build-time nodes, no web-view.
 
 Run: python3 scripts/test_miniapp_content.py
 """
@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_miniapp_content as b  # noqa: E402
 import render_mermaid as rm  # noqa: E402
+import site_catalog as sc  # noqa: E402
 
 ROOT = HERE.parent
 MINI = ROOT / "miniprogram"
@@ -207,6 +208,19 @@ def main() -> None:
     assert "FAILED_TOKEN" not in indexed
     assert "int x;" in indexed
     assert "正文" in indexed
+    coded = b.code_from_blocks(
+        [
+            {"t": "p", "inlines": [{"t": "text", "v": "正文"}]},
+            {"t": "diagram", "source": "DIAGRAM_TOKEN"},
+            {"t": "code", "lang": "mermaid", "code": "FAILED_TOKEN"},
+            {"t": "code", "lang": "c", "code": "int x;"},
+            {"t": "fold", "blocks": [{"t": "code", "lang": "c", "code": "answer_code();"}]},
+        ]
+    )
+    assert coded == "int x;\nanswer_code();"
+    assert "int x;" not in b.prose_from_blocks(
+        [{"t": "p", "inlines": [{"t": "text", "v": "正文"}]}, {"t": "code", "lang": "c", "code": "int x;"}]
+    )
 
     assert b.plain(continued[0]["items"][0]["inlines"]) == "hello world"
     deep = b.parse_blocks("1. parent\n    - child\n        - grand\n")
@@ -215,12 +229,12 @@ def main() -> None:
     assert b.plain(grand["items"][0]["inlines"]) == "grand"
 
     catalog = b.build_catalog()
-    assert catalog["docCount"] == 35
-    assert len(catalog["docs"]) == 35
+    assert catalog["docCount"] == 121
+    assert len(catalog["docs"]) == 121
     kind_counts: dict[str, int] = {}
     for item in catalog["docs"].values():
         kind_counts[item["kind"]] = kind_counts.get(item["kind"], 0) + 1
-    assert kind_counts == {"chapter": 30, "topic": 4, "roadmap": 1}
+    assert kind_counts == {"chapter": 106, "topic": 14, "roadmap": 1}
 
     doc = catalog["docs"]["java/05-concurrency"]
     assert doc["han"] == 1745
@@ -231,8 +245,8 @@ def main() -> None:
     kinds: dict = {}
     for item in catalog["docs"].values():
         assert item["path"].startswith("topics/")
-        assert not item["path"].startswith("topics/ai/")
-        assert not item["path"].startswith("topics/microservices/")
+        assert not item["path"].startswith("topics/inbox/")
+        assert item["blocks"], item["id"]
         assert item["minutes"] >= 1
         walk(item["blocks"], kinds)
     assert kinds["callout:note"] >= 1
@@ -279,12 +293,14 @@ def main() -> None:
                     assert rm._png_size(png) == (block["pw"], block["ph"])
                     diagram_bytes += png.stat().st_size
                     seen_src.add(block["src"])
-                    assert block["source"].lower() not in search_row["bodyText"]
+                    assert block["source"].lower() not in search_row["code"]
+                    assert block["source"] not in search_row["prose"]
                 if block.get("t") == "code" and block.get("lang") == "mermaid":
                     fallback_count += 1
                     assert block.get("banner") == "图表未生成 · 显示源码"
                     assert block.get("code")
-                    assert block.get("code") not in search_row["bodyText"]
+                    assert block.get("code").lower() not in search_row["code"]
+                    assert block.get("code") not in search_row["prose"]
                 child = block.get("blocks")
                 if isinstance(child, list):
                     check_blocks(child)
@@ -301,7 +317,8 @@ def main() -> None:
     assert diagram_bytes < 1_800_000
     small = catalog["docs"]["programming-basics/06-small-projects"]
     small_search = next(row for row in catalog["search"] if row["id"] == small["id"])
-    assert "stderr 报错" not in small_search["bodyText"]
+    assert "stderr 报错" not in small_search["prose"]
+    assert "stderr 报错" not in small_search["code"]
     for png in (MINI / "pages" / "reader" / "diagrams").glob("*.png"):
         assert f"/pages/reader/diagrams/{png.name}" in seen_src
     for path in MINI.rglob("*.png"):
@@ -375,7 +392,12 @@ def main() -> None:
                 break
             if block.get("t") == "h":
                 break
-        assert quiz_ol is not None, item["id"]
+        has_choices = bool(
+            quiz_ol and any(entry.get("blocks") for entry in quiz_ol.get("items") or [])
+        )
+        if not has_choices:
+            assert item["blocks"], item["id"]
+            continue
         numbers = [entry["n"] for entry in quiz_ol["items"]]
         assert numbers == list(range(1, len(numbers) + 1)), item["id"]
         saw_options = False
@@ -416,7 +438,7 @@ def main() -> None:
     assert b.plain(goals["items"][0]["inlines"]).startswith("操作系统")
     assert all("blocks" not in entry for entry in goals["items"])
     computer_search = next(row for row in catalog["search"] if row["id"] == computer["id"])
-    assert "寄存器" in computer_search["bodyText"]
+    assert "寄存器" in computer_search["prose"]
 
     counts = {
         topic["id"]: topic["count"]
@@ -426,13 +448,56 @@ def main() -> None:
     assert counts == {
         "getting-started": 5,
         "cs-basics": 7,
+        "cs-theory": 14,
         "programming-basics": 6,
         "java": 12,
+        "microservices": 16,
+        "ai": 21,
+        "programming": 4,
+        "web": 4,
+        "systems": 1,
+        "devops": 4,
+        "product-research": 4,
+        "software-engineering": 4,
+        "sre": 4,
     }
+    topic_order = [topic["id"] for group in catalog["groups"] for topic in group["topics"]]
+    assert topic_order == list(b.TOPIC_ORDER[1:])
+    web_ids = [
+        chapter["id"]
+        for group in catalog["groups"]
+        for topic in group["topics"]
+        if topic["id"] == "web"
+        for chapter in topic["chapters"]
+    ]
+    assert web_ids == [
+        "web/origin",
+        "web/02-rendering",
+        "web/03-request-handling",
+        "web/04-crossing-boundary",
+    ]
+    assert catalog["docs"]["web/origin"]["num"] == "01"
+    assert catalog["docs"]["web/origin"]["path"] == "topics/web/origin/README.md"
+    assert catalog["docs"]["systems/distributed"]["num"] == "01"
+    assert catalog["docs"]["systems/distributed"]["path"] == "topics/systems/distributed/README.md"
+    assert catalog["docs"]["cs-theory/01-logic"]["blocks"]
+    assert catalog["docs"]["software-engineering/01-complexity-change"]["blocks"]
+    assert catalog["docs"]["sre/01-availability"]["blocks"]
+    status_code = {"complete": "complete", "building": "wip", "planned": "todo"}
+    homepage_status = sc.homepage_statuses()
+    for group in catalog["groups"]:
+        for topic in group["topics"]:
+            editorial = homepage_status[f"topics/{topic['id']}/README.md"]
+            assert topic["status"] == status_code[editorial], topic["id"]
+            assert topic["statusLabel"] == sc.LABELS[editorial]["zh"], topic["id"]
+            if editorial == "complete":
+                assert topic["statusLabel"] == "已完成"
+                assert topic["status"] == "complete"
     assert catalog["roadmap"]["id"] == "roadmap"
+    assert catalog["roadmap"].get("packageId") == "roadmap"
 
     search = catalog["search"]
-    assert len(search) == 35
+    assert len(search) == 121
     assert {item["id"] for item in search} == set(catalog["docs"])
     for item in search:
         assert set(item) == {
@@ -442,15 +507,17 @@ def main() -> None:
             "title",
             "path",
             "titleText",
-            "bodyText",
+            "prose",
+            "code",
         }
+        assert "bodyText" not in item
         assert item["path"] == catalog["docs"][item["id"]]["path"]
-        assert not item["path"].startswith("topics/ai/")
-        assert not item["path"].startswith("topics/microservices/")
+        assert not item["path"].startswith("topics/inbox/")
     concurrency = next(item for item in search if item["id"] == "java/05-concurrency")
     assert "并发" in concurrency["titleText"]
     assert "pinning" not in concurrency["titleText"]
-    assert "pinning" in concurrency["bodyText"]
+    assert "pinning" in concurrency["prose"].lower()
+    assert "pinning" not in concurrency["code"]
     for item in search:
         title = item["title"]
         assert "None" not in title, title
@@ -461,7 +528,27 @@ def main() -> None:
     rendered = b.render_ts(catalog)
     on_disk = (MINI / "data" / "catalog.ts").read_text(encoding="utf-8")
     assert on_disk == rendered, "run python3 scripts/build_miniapp_content.py"
-    assert " None" not in on_disk
+    for doc in catalog["docs"].values():
+        assert doc["titleEn"] in {None, ""} or "None" not in doc["titleEn"]
+        assert "None" not in (doc["titleZh"] or "")
+    main_docs = b.main_payload(catalog)["docs"]
+    assert len(main_docs) == 121
+    for item in main_docs.values():
+        assert item["blocks"] == [] and item["toc"] == []
+        assert item["packageId"] in b.package_ids()
+    packed: dict[str, str] = {}
+    for package_id in b.package_ids():
+        body = b.package_payload(catalog, package_id)
+        assert body["id"] == package_id and body["docs"]
+        for doc_id, chapter in body["docs"].items():
+            assert chapter["blocks"], doc_id
+            packed[doc_id] = package_id
+        pkg_path = MINI / "packages" / package_id / "content.ts"
+        assert pkg_path.read_text(encoding="utf-8") == b.render_package(catalog, package_id)
+    assert set(packed) == set(catalog["docs"])
+    assert (MINI / "data" / "packages.ts").read_text(encoding="utf-8") == b.render_packages_ts()
+    selection_on_disk = json.loads((MINI / "content-selection.json").read_text(encoding="utf-8"))
+    assert selection_on_disk == b.selection_document()
 
     tokens = (MINI / "styles" / "tokens.wxss").read_bytes()
     assert hashlib.sha256(tokens).hexdigest() == TOKENS_SHA256
@@ -478,6 +565,15 @@ def main() -> None:
     reader_pkg = next(item for item in app["subPackages"] if item["root"] == "pages/reader")
     assert reader_pkg["pages"] == ["reader"]
     assert reader_pkg.get("name") == "reader"
+    package_roots = [item["root"] for item in app["subPackages"]]
+    assert package_roots == ["pages/reader", *[f"packages/{package_id}" for package_id in b.package_ids()]]
+    for item in app["subPackages"]:
+        if item["root"] == "pages/reader":
+            continue
+        assert item["pages"] == ["index"]
+        assert item["name"] == item["root"].split("/")[-1]
+        assert (MINI / item["root"] / "index.ts").is_file()
+        assert (MINI / item["root"] / "content.ts").is_file()
     for rule in (
         app["preloadRule"]["pages/topics/topics"],
         app["preloadRule"]["pages/category/category"],
@@ -553,11 +649,23 @@ def main() -> None:
         assert "towxml" not in name and "wemark" not in name
 
     selection = json.loads((MINI / "content-selection.json").read_text(encoding="utf-8"))
-    assert selection["documentCount"] == 35
+    assert selection["status"] == "unfrozen"
+    assert selection["documentCount"] == 121
     assert selection["appId"] == "wx9982c4527dbdc2e3"
+    assert "developmentVersion" not in selection
+    assert "onlineVersion" not in selection
     assert isinstance(selection["included"], list)
-    assert len(selection["included"]) == 35
-    assert len(set(selection["included"])) == 35
+    assert len(selection["included"]) == 121
+    assert len(set(selection["included"])) == 121
+    assert selection["included"] == b.included_paths()
+    assert "topics/inbox/README.md" not in selection["included"]
+    assert "topics/software-engineering/README.md" in selection["included"]
+    assert "topics/sre/README.md" in selection["included"]
+    assert not any(
+        path.startswith(("notes/", "resources/", "topics/inbox/"))
+        or path in {"STYLE.md", "CONTRIBUTING.md"}
+        for path in selection["included"]
+    )
     assert set(selection["included"]) == {item["path"] for item in catalog["docs"].values()}
     assert set(selection["included"]) == {item["path"] for item in search}
 
@@ -624,7 +732,8 @@ def main() -> None:
     assert "搭建中" not in topics_wxml
     assert 'class="tn-badge">{{topic.countLabel}}</text>' in topics_wxml
     assert "topic.chapters.length" in topics_ts
-    for hidden_id in (
+    assert "loadChapterPack" in topics_ts
+    for included_id in (
         "microservices",
         "ai",
         "programming",
@@ -632,8 +741,11 @@ def main() -> None:
         "systems",
         "devops",
         "product-research",
+        "software-engineering",
+        "sre",
     ):
-        assert hidden_id not in topics_ts, hidden_id
+        assert included_id not in topics_ts, included_id
+        assert any(topic["id"] == included_id for group in catalog["groups"] for topic in group["topics"])
 
     nav_css = (MINI / "components/bottom-nav/bottom-nav.wxss").read_text(encoding="utf-8")
     assert "background: #f4efe4" in nav_css
@@ -659,8 +771,67 @@ def main() -> None:
         assert "dasuan" not in lowered, path
         if path.suffix in {".ts", ".js"}:
             assert "wx.clearstorage" not in lowered, path
+            assert "predownloadsubpackage" not in lowered, path
 
-    print("miniapp content ok", catalog["docCount"], "docs", kinds["fold"], "folds")
+    app_ts = (MINI / "app.ts").read_text(encoding="utf-8")
+    assert 'version: "2026.11"' in app_ts
+    assert "developmentVersion" not in app_ts
+    assert "1.0.8" not in app_ts
+    assert "1.0.9" not in app_ts
+    packages_ts = (MINI / "data" / "packages.ts").read_text(encoding="utf-8")
+    assert "require.async" in packages_ts
+    assert "preDownloadSubpackage" not in packages_ts
+    reader_source = (MINI / "pages/reader/reader.ts").read_text(encoding="utf-8")
+    assert "loadChapterPack" in reader_source
+    assert "preDownloadSubpackage" not in reader_source
+    limit = 2_097_152
+    sub_roots = [item["root"] for item in app["subPackages"]]
+
+    def pack_bytes(root: Path) -> int:
+        total = 0
+        for path in root.rglob("*"):
+            if not path.is_file():
+                continue
+            if "node_modules" in path.parts or "miniprogram_npm" in path.parts:
+                continue
+            total += path.stat().st_size
+        return total
+
+    sizes: dict[str, int] = {}
+    main_bytes = 0
+    for path in MINI.rglob("*"):
+        if not path.is_file():
+            continue
+        if "node_modules" in path.parts or "miniprogram_npm" in path.parts:
+            continue
+        rel = path.relative_to(MINI).as_posix()
+        placed = False
+        for root in sub_roots:
+            if rel == root or rel.startswith(root + "/"):
+                sizes[root] = sizes.get(root, 0) + path.stat().st_size
+                placed = True
+                break
+        if not placed:
+            main_bytes += path.stat().st_size
+    assert main_bytes < limit, main_bytes
+    for root, size in sizes.items():
+        assert size < limit, (root, size)
+    total_bytes = main_bytes + sum(sizes.values())
+    assert total_bytes == pack_bytes(MINI)
+    assert total_bytes < 20 * 1024 * 1024
+    print(
+        "miniapp content ok",
+        catalog["docCount"],
+        "docs",
+        kinds["fold"],
+        "folds",
+        "main",
+        main_bytes,
+        "subs",
+        sizes,
+        "total",
+        total_bytes,
+    )
 
 
 if __name__ == "__main__":

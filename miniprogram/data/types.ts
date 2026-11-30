@@ -43,6 +43,7 @@ export interface ChapterRef {
   summary: string;
   minutes: number;
   path: string;
+  packageId?: string;
 }
 
 export interface TopicCard {
@@ -51,8 +52,9 @@ export interface TopicCard {
   titleZh: string;
   titleEn: string;
   blurb: string;
-  status: "wip" | "todo";
+  status: "wip" | "todo" | "complete";
   statusLabel: string;
+  packageId: string;
   summary: string;
   count: number;
   chapters: ChapterRef[];
@@ -75,11 +77,12 @@ export interface Doc {
   minutes: number;
   han: number;
   path: string;
+  packageId?: string;
   blocks: Block[];
   toc: TocItem[];
 }
 
-/** Build-time search row. Only the fixed manifest docs are present. */
+/** Build-time search row. Snippet prose and fenced code are stored once each. */
 export interface SearchEntry {
   id: string;
   kind: "chapter" | "topic" | "roadmap";
@@ -87,7 +90,8 @@ export interface SearchEntry {
   title: string;
   path: string;
   titleText: string;
-  bodyText: string;
+  prose: string;
+  code: string;
 }
 
 export interface CatalogFile {

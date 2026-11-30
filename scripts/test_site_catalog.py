@@ -68,8 +68,12 @@ def main() -> int:
         fail(f"pending new pages changed: {new_paths}")
 
     selection = json.loads((ROOT / "miniprogram" / "content-selection.json").read_text(encoding="utf-8"))
-    if selection["documentCount"] != 35 or len(selection["included"]) != 35:
-        fail("frozen miniapp 35 selection changed")
+    if selection.get("status") != "unfrozen" or selection["documentCount"] != 121 or len(selection["included"]) != 121:
+        fail("miniapp selection is not the unfrozen 121-document set")
+    if "topics/software-engineering/README.md" not in selection["included"] or "topics/sre/README.md" not in selection["included"]:
+        fail("software-engineering or sre dropped from the miniapp")
+    if "topics/inbox/README.md" in selection["included"]:
+        fail("inbox entered the miniapp")
     by_path = {p["path"]: p for p in catalog["pages"]}
     for rel in selection["included"]:
         if rel not in by_path:

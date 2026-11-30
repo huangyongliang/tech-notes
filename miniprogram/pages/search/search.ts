@@ -1,9 +1,9 @@
-import { getCatalog } from "../../data/index";
+import { getCatalog, getDoc } from "../../data/index";
+import { loadChapterPack } from "../../data/packages";
 import type { SearchEntry } from "../../data/types";
 import { openListed } from "../../utils/nav";
 import {
   chapterWhere,
-  proseFromBlocks,
   queryDocs,
   type QueryDoc,
   type QueryHit,
@@ -20,16 +20,15 @@ function index(): QueryDoc[] {
     for (const topic of group.topics) topics.push(topic);
   }
   indexed = catalog.search.map((entry: SearchEntry) => {
-    const doc = catalog.docs[entry.id];
     return {
       id: entry.id,
       kind: entry.kind,
       topicId: entry.topicId,
       title: entry.title,
       titleText: entry.titleText,
-      bodyText: entry.bodyText,
+      prose: entry.prose,
+      code: entry.code,
       where: chapterWhere(entry.kind, entry.id, entry.topicId, topics),
-      prose: doc ? proseFromBlocks(doc.blocks) : "",
     };
   });
   return indexed;
@@ -57,6 +56,10 @@ Page({
     const id = String(event.currentTarget.dataset.id || "");
     const kind = String(event.currentTarget.dataset.kind || "");
     const topicId = String(event.currentTarget.dataset.topic || "");
-    if (id) openListed(kind, id, topicId);
+    if (id) {
+      const doc = getDoc(id);
+      if (doc && doc.packageId) loadChapterPack(doc.packageId).catch(() => {});
+      openListed(kind, id, topicId);
+    }
   },
 });
