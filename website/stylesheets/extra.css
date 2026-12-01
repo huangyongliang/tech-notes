@@ -650,3 +650,46 @@ html[lang="en"]:has(.tn-fallback) .md-typeset .admonition.important > .admonitio
 html[lang="en"]:has(.tn-fallback) .md-typeset .admonition.tip > .admonition-title::after { content: "提示"; color: #14110f; background: var(--tn-mark); padding: .05em .45em; }
 html[lang="en"]:has(.tn-fallback) .md-typeset .admonition.warning > .admonition-title::after,
 html[lang="en"]:has(.tn-fallback) .md-typeset .admonition.danger > .admonition-title::after { content: "警告"; color: var(--tn-hot-text); }
+
+/* 约 390px 时，主题目录表的「状态」列被裁掉。
+   Material 给 th 的 min-width 是 5rem，再加上单元格内边距，四列表比内容区宽。
+   滚动容器的可视右缘切在最后一列上，表头「状态」和色点都看不全。
+   窄屏让表跟内容区一样宽，前面的列换行，最后一列至少留出「状态」两个字。
+   英文首页 .tn-en-topics 在 900px 以下已经逐格堆叠，这条不改它。 */
+@media (max-width: 28rem) {
+  .md-typeset .md-typeset__scrollwrap:not(:where(.tn-en-topics *)) {
+    margin-left: 0;
+    margin-right: 0;
+    padding-right: 4px;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: visible;
+  }
+  .md-typeset .md-typeset__table:not(:where(.tn-en-topics *)) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+  }
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) th,
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) td {
+    min-width: 0;
+    padding: .5em .4em;
+    overflow-wrap: anywhere;
+  }
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) th:last-child,
+  .md-typeset table:not([class]):not(:where(.tn-en-topics *)) td:last-child {
+    min-width: 3.4rem;
+  }
+}
