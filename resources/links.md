@@ -1,7 +1,7 @@
 # 链接表 {#links}
 
-表现在空着是有意的，有精选链接再按下面的列登记。
+精选链接按下面的列登记。一行一条。
 
 | title | url | topic | notes |
 |-------|-----|-------|-------|
-| | | | |
+| AI Agent Handbook | https://aliyun.github.io/ai-agent-handbook/ | 09-agents | Apache-2.0。对应主题 09-agents。源码仓库 https://github.com/aliyun/ai-agent-handbook 。09-agents 一页是改写引用，不是原文搬迁。 |
