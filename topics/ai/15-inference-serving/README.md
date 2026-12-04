@@ -4,14 +4,14 @@
 
 等很久才出第一个字，先看 TTFT，不是先看 TPOT。权重和 KV Cache 是两笔显存。Java 打印的 22.5 KiB 来自写死的层数，不是今天读取了模型配置。没有启动的服务不能称为测过 TTFT。
 
-> 相关主题：[Transformer 与大模型原理](../03-transformer-llm/) · [API 网关](../../microservices/02-api-gateway/) · [LLMOps 与 GPU 基础设施](../18-llmops-infra/)
+> 相关主题：[Transformer 与大模型原理](../03-transformer-llm/) · [API 网关](../../microservices/02-api-gateway/) · [LLMOps 与 GPU 基础设施](../18-llmops-infra/) · [智能体](../09-agents/) · [应用开发框架](../07-app-frameworks/)
 
 > [!NOTE]
 > 本仓库和站点的内容由 AI 生成，资料与资源链接来源于网络，仅供学习参考；如有错误或侵权，请提 Issue 告知。
 
 ## 这一页补哪一块 {#_1}
 
-TTFT 包含排队、网关、冷启动和 Prefill。TPOT 是出字之后的间隔。比较引擎要锁住模型 revision、精度、硬件、长度分布、并发和缓存冷热。峰值吞吐不能外推到另一张 GPU。goodput 是同时满足 TTFT 和 TPOT 门限的请求数，不是只统计已经完成的成功流。
+TTFT 包含排队、网关、冷启动和 Prefill。TPOT 是出字之后的间隔。比较引擎要锁住模型 revision、精度、硬件、长度分布、并发和缓存冷热。峰值吞吐不能外推到另一张 GPU。goodput 是同时满足 TTFT 和 TPOT 门限的请求数，不是只统计已经完成的成功流。流量进出只记到入口如何分开治理模型调用、工具协议和任务入口。沙箱、状态落盘和异步恢复见 [LLMOps 与 GPU 基础设施](../18-llmops-infra/)。
 
 ## 先分清等的是哪一段 {#_4}
 
@@ -184,6 +184,10 @@ llm-d、NVIDIA Dynamo 做多副本、PD 分离和 KV 感知路由。版本号见
 
 入口做鉴权、限流、路由和降级，见 [API 网关](../../microservices/02-api-gateway/) 和 [容错与弹性](../../microservices/05-resilience/)。推理服务不要直接暴露公网。
 
+入口要分开治理三类调用。三类并排，不排成升级路线。模型调用决定这次选哪个模型、打到哪个端点，并做限流、降级和计量。生成的字是否满足业务成功标准，不由这条路由判定。工具协议把 MCP 或其他工具请求代理到指定工具，并检查当前身份和这组参数。目录里能发现工具，只说明知道它的名字。授权、健康和能否执行要另查。Agent 任务入口校验委托身份，套上租户配额、预算和审计，再把请求送到对应的运行时。任务状态、检查点和恢复语义不在这层定义。三层可以共用一条数据面，也可以拆开部署。要对齐的是身份映射、策略边界，以及同一次上游调用的记录。穿过多个组件时，同一次调用只计一次费。把模型路由、工具代理和任务入口写成同一层，后面就分不清谁在限流、谁在授权、谁在记任务。
+
+鉴权、租户配额、预算和审计留在入口。速率窗口、配额余额和严格预算上限是三本账，都记在入口。GPU 层仍只管调度和 KV。把推理端口暴露出来，只说明请求能打到引擎。跨请求、跨失败的运行支持，包括执行环境、暂停恢复，以及进程消失之后状态在哪，写在 [LLMOps 与 GPU 基础设施](../18-llmops-infra/)。循环上的任务、上下文、工具和护栏仍是 Harness，定义见 [智能体](../09-agents/)。本页不展开沙箱、状态落盘、异步任务和多 Agent 编排。
+
 ## 用 goodput 选，不外推峰值 {#slo-goodput}
 
 vLLM、SGLang、TensorRT-LLM 要在相同的模型 revision、精度、硬件、输入输出长度、并发和缓存冷热下比较。先看功能支不支持，再看分数。某张卡上的峰值不能外推到别的 GPU。
@@ -194,7 +198,7 @@ vLLM、SGLang、TensorRT-LLM 要在相同的模型 revision、精度、硬件、
 
 ## Java 入口不代替 GPU 调度 {#java-gpu}
 
-沿用 [API 网关](../../microservices/02-api-gateway/) 到 Java 应用、再到推理服务。入口管认证、租户配额和预算。应用层编排检索和工具。GPU 层管调度和 KV。队列上限、背压、取消、超时和熔断要穿过这三层，见 [应用开发框架](../07-app-frameworks/)。Java 进程里没有 KV Cache 的分页实现。上面的 `KvCache` 类只打印公式。
+沿用 [API 网关](../../microservices/02-api-gateway/) 到 Java 应用、再到推理服务。入口管认证、租户配额、预算和审计。应用层编排检索和工具。GPU 层管调度和 KV。这三层是部署分工。入口内部仍要把模型路由、工具协议代理和 Agent 任务入口拆开，不能收成一个过滤器。队列上限、背压、取消、超时和熔断要穿过这三层，见 [应用开发框架](../07-app-frameworks/)。Java 进程里没有 KV Cache 的分页实现。上面的 `KvCache` 类只打印公式。推理端口开着，只说明引擎能被访问。生产运行时还要有人认队列、暂停、超时和恢复，见 [LLMOps 与 GPU 基础设施](../18-llmops-infra/)。
 
 ## 引擎版本是当时的表 {#serve-choice}
 
@@ -225,6 +229,8 @@ vLLM、SGLang、TensorRT-LLM 要在相同的模型 revision、精度、硬件、
 - 提示词前面每次都变：前缀缓存不命中。跨租户共享缓存则不该命中。
 - 没启动 vLLM 却称已经测过 TTFT。
 - 推理端口直接暴露公网：没有鉴权和限流时，成本会先爆。
+- 把模型路由、工具代理和任务入口收成同一层。
+- 推理端口能访问，就当成已经有生产运行时。鉴权、配额、预算和审计仍在入口，调度和 KV 仍在 GPU。
 
 ## 可选核对 {#serve-check}
 
@@ -255,6 +261,8 @@ vLLM、SGLang、TensorRT-LLM 要在相同的模型 revision、精度、硬件、
 - [vLLM 前缀缓存设计](https://docs.vllm.ai/en/stable/design/prefix_caching/) — 章内的租户 salt 来自原先的记录；2026-11-25 未重开
 - [TensorRT-LLM 支持矩阵](https://nvidia.github.io/TensorRT-LLM/reference/support-matrix.html) — 2026-11-25 未重开
 - [GGUF 规范](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md) — 容器格式与量化表示
+- [AI Agent Handbook（在线版）](https://aliyun.github.io/ai-agent-handbook/) — Apache-2.0。本页用自己的说法重写了其中与流量进出和网关语义有关的判断，不是把原文搬过来。说法与 [智能体](../09-agents/)、[应用开发框架](../07-app-frameworks/) 和 [LLMOps 与 GPU 基础设施](../18-llmops-infra/) 对齐
+- [AI Agent Handbook（GitHub）](https://github.com/aliyun/ai-agent-handbook) — 同一本书的源码仓库，许可证 Apache-2.0。在线版与这个仓库是同一份材料，上面那条已说明本页是改写，不是逐字搬迁
 
 ---
 
